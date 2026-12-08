@@ -4,7 +4,7 @@
 //   npm run test:installed              all three routes
 //   INSTALL_ROUTE=apm npm run test:installed
 
-import { mkdirSync, realpathSync } from 'node:fs';
+import { mkdirSync, readFileSync, realpathSync } from 'node:fs';
 import { dirname, join, sep } from 'node:path';
 import assert from 'assert';
 import { type Account, environment, makeAccount } from '../lib/account.ts';
@@ -82,6 +82,10 @@ for (const name of wanted) {
           const found = JSON.parse(which.stdout);
           assert.strictEqual(found.scope, scope, which.stdout);
           assert.ok(route.sources.includes(found.source), which.stdout);
+          // the launcher run by name below looks through this source only
+          const data = process.platform === 'win32' ? join('AppData', 'Local') : join('.local', 'share');
+          const stub = readFileSync(join(account.home, data, 'agent-bin', 'commands', `${command}.cjs`), 'utf8');
+          assert.ok(stub.includes(`process.argv.slice(2), "${found.source}")`), stub);
           const under = scope === 'user' ? account.home : account.project;
           // a Claude Code plugin sits in the user's cache at either scope, in a folder named for its version
           if (name === 'claude-plugin') assert.ok(found.entry.includes(`${sep}${version}${sep}`), found.entry);

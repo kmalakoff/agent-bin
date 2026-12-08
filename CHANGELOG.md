@@ -2,6 +2,12 @@
 
 All notable changes to agent-bin are documented here.
 
+## [0.2.0]
+
+### Changed
+
+- A linked command remembers how it was installed and looks only there, so a command installed as a skill no longer runs `claude` and starts sooner. When nothing is found there, it searches everything as before. While it is found there, a copy installed another way is not seen. Run `agent-bin link <command>` again for commands linked with 0.1.0.
+
 ## [0.1.0]
 
 ### Added

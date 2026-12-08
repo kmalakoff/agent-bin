@@ -5,7 +5,7 @@ description: "Make a command that an installed agent skill or plugin ships runna
 
 # agent-bin
 
-`agent-bin` finds an installed skill's or plugin's command when it runs: the nearest copy from the current folder upwards, then the user install. Install it with `npm install -g agent-bin` (Node.js 22.18 or newer). The command names a package provides are the `"bin"` keys in its `agent-bin.json`, or else its `package.json`.
+`agent-bin` finds an installed skill's or plugin's command when it runs: the nearest copy from the current folder upwards, then the user install. A linked command remembers how it was installed and looks there first. Install it with `npm install -g agent-bin` (Node.js 22.18 or newer). The command names a package provides are the `"bin"` keys in its `agent-bin.json`, or else its `package.json`.
 
 ## Set up the machine, once
 
@@ -16,8 +16,10 @@ description: "Make a command that an installed agent skill or plugin ships runna
 ## Link a command
 
 1. Check it first: `agent-bin which <command>` prints the file that would run. `--json` adds `scope`, `source`, `folder` and `version`.
-2. `agent-bin link <command>` writes launchers to `~/.local/bin`. Link again after upgrading `agent-bin`.
+2. `agent-bin link <command>` writes launchers to `~/.local/bin` and records the `source` found. The linked command searches only that source, and everything when it finds nothing there. Link after installing the package; link again after upgrading `agent-bin` or installing the package another way.
 3. Done when `<command>` runs in a new terminal. In the current shell, `agent-bin run <command> [args...]` runs it without `PATH`.
+
+A linked command running a different copy than `agent-bin which <command>` names was installed another way since: link it again.
 
 `agent-bin unlink <command>` removes the launchers.
 

@@ -36,7 +36,11 @@ report --week 12
 
 `link` writes launchers to `~/.local/bin` (`%USERPROFILE%\.local\bin` on Windows) and never changes `PATH`; when that folder is not on it, it tells you to run `setup`.
 
-A linked command looks the package up each time it runs, from the folder you are in. Updating, reinstalling or moving the package needs no new link, and in a project with its own copy you get that copy.
+A linked command looks the package up each time it runs, from the folder you are in. Updating, reinstalling or moving the package needs no new link.
+
+`link` remembers how the command is installed (`skill-folder`, `claude-plugin`, `codex-plugin` or `apm`, as `which --json` reports it), and the linked command then looks only there, project first. So only a command installed as a Claude Code plugin runs `claude`. If nothing is found there, for example after you switch installers, it searches everything, as `which` does; link again to remember the new one.
+
+Because of this, a linked command does not see a copy installed another way while the remembered way still provides it: not a nearer one in your project, and not a conflicting one. `agent-bin which <command>` shows what a full search picks; link again to follow it.
 
 ## For skill and plugin authors: list your commands
 
@@ -59,6 +63,8 @@ How a file is run:
 For example, a Python command starts with `#!/usr/bin/env python3`. `agent-bin` installs no languages: the person running the command needs the interpreter. Ship the command with everything else it needs, because installers copy files and run no package manager.
 
 ## Which copy runs
+
+`which` and `run` search every installer; a linked command first searches the one it remembers.
 
 1. The current folder, then each folder above it. The nearest one that provides the command wins.
 2. Only if none does, your user install.

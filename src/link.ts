@@ -6,9 +6,12 @@ import { fileURLToPath } from 'node:url';
 import cmdShim from 'cmd-shim';
 import writeFileAtomic from 'write-file-atomic';
 import { NAME, RESERVED_COMMANDS } from './constants.ts';
+import { ConflictError, NotFoundError } from './errors.ts';
 import { assertCommandName } from './lib/command.ts';
 import { pathKey } from './lib/fs.ts';
 import { dataDir, userBinDir } from './lib/paths.ts';
+import type { Source } from './types.ts';
+import { which } from './which.ts';
 
 const __dirname = dirname(typeof __filename !== 'undefined' ? __filename : fileURLToPath(import.meta.url));
 // dist/<format>/link.js: the dispatcher copy is always the CommonJS build
@@ -54,6 +57,16 @@ function isOnPath(folder: string): boolean {
   return (process.env.PATH ?? '').split(delimiter).some((entry) => isAbsolute(entry) && pathKey(entry) === pathKey(folder));
 }
 
+/** How the command is installed now. A command that cannot be resolved yet can still be linked. */
+function installedBy(command: string): Source | undefined {
+  try {
+    return which(command).source;
+  } catch (error) {
+    if (error instanceof NotFoundError || error instanceof ConflictError) return undefined;
+    throw error;
+  }
+}
+
 export async function link(command: string): Promise<Linked> {
   assertCommandName(command);
   if (RESERVED_COMMANDS.includes(command.toLowerCase())) throw new Error(`"${command}" cannot be linked: ${NAME} or its launchers run it`);
@@ -64,7 +77,9 @@ export async function link(command: string): Promise<Linked> {
   if (isAbsolute(relative(binDir, stub))) throw new Error(`${binDir} and ${dataDir()} must be on the same drive`);
   copyDispatcher(BUILD, join(dataDir(), 'dispatcher'));
   mkdirSync(dirname(stub), { recursive: true });
-  await writeFileAtomic(stub, `#!/usr/bin/env node\n// written by ${NAME} link\nrequire('../dispatcher/dispatch.js')(${JSON.stringify(command)}, process.argv.slice(2));\n`);
+  const source = installedBy(command);
+  const call = `${JSON.stringify(command)}, process.argv.slice(2)${source ? `, ${JSON.stringify(source)}` : ''}`;
+  await writeFileAtomic(stub, `#!/usr/bin/env node\n// written by ${NAME} link\nrequire('../dispatcher/dispatch.js')(${call});\n`);
   const launcher = join(binDir, command);
   await cmdShim(stub, launcher);
   return { launcher, binDir, onPath: isOnPath(binDir) };
