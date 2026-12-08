@@ -1,0 +1,2 @@
+# bin/cli.js and the launchers' stubs are read by their first line: keep LF on every OS.
+bin/** text eol=lf

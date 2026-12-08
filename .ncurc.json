@@ -1,0 +1,1 @@
+{ "upgrade": true, "reject": ["@types/node", "cmd-shim", "write-file-atomic"] }

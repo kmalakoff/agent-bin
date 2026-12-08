@@ -1,0 +1,213 @@
+<!DOCTYPE html><html class="default" lang="en" data-base="./"><head><meta charset="utf-8"/><meta http-equiv="x-ua-compatible" content="IE=edge"/><title>agent-bin</title><meta name="description" content="Documentation for agent-bin"/><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="assets/style.css"/><link rel="stylesheet" href="assets/highlight.css"/><script defer src="assets/main.js"></script><script async src="assets/icons.js" id="tsd-icons-script"></script><script async src="assets/search.js" id="tsd-search-script"></script><script async src="assets/navigation.js" id="tsd-nav-script"></script></head><body><script>document.documentElement.dataset.theme = localStorage.getItem("tsd-theme") || "os";document.body.style.display="none";setTimeout(() => window.app?app.showPage():document.body.style.removeProperty("display"),500)</script><header class="tsd-page-toolbar">
+<div class="tsd-toolbar-contents container"><a href="index.html" class="title">agent-bin</a>
+<div id="tsd-toolbar-links"></div><button id="tsd-search-trigger" class="tsd-widget" aria-label="Search"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><use href="assets/icons.svg#icon-search"></use></svg></button><dialog id="tsd-search" aria-label="Search"><input role="combobox" id="tsd-search-input" aria-controls="tsd-search-results" aria-autocomplete="list" aria-expanded="true" autocapitalize="off" autocomplete="off" placeholder="Search the docs" maxLength="100"/>
+<ul role="listbox" id="tsd-search-results"></ul>
+<div id="tsd-search-status" aria-live="polite" aria-atomic="true">
+<div>Preparing search index...</div></div></dialog><a href="#" class="tsd-widget menu" id="tsd-toolbar-menu-trigger" data-toggle="menu" aria-label="Menu"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><use href="assets/icons.svg#icon-menu"></use></svg></a></div></header>
+<div class="container container-main">
+<div class="col-content">
+<div class="tsd-page-title">
+<h1>agent-bin</h1></div>
+<div class="tsd-panel tsd-typography"><h1 id="agent-bin" class="tsd-anchor-link">agent-bin<a href="#agent-bin" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h1>
+<p>Run a command that an installed agent skill or plugin ships, by name. <code>agent-bin</code> finds the installed copy when you run it, in your project first and then in your user install, so you do not need to know which folder an installer chose or which version folder it moved to.</p>
+<p>It reads what these installers write, at project and user scope:</p>
+<table>
+<thead>
+<tr>
+<th>Installed with</th>
+<th>Read from</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/vercel-labs/skills"><code>npx skills</code></a></td>
+<td>the skills folders: <code>.agents</code>, <code>.claude</code>, <code>.hermes</code>, <code>.cursor</code>, <code>.codex</code></td>
+</tr>
+<tr>
+<td>Claude Code plugins</td>
+<td><code>claude plugin list --json</code>, so <code>claude</code> must be on <code>PATH</code></td>
+</tr>
+<tr>
+<td><a href="https://github.com/microsoft/apm">Agent Package Manager (APM)</a></td>
+<td>the skills folders and <code>apm.lock.yaml</code></td>
+</tr>
+<tr>
+<td>Codex plugins (user scope only)</td>
+<td><code>~/.codex/plugins/cache</code></td>
+</tr>
+</tbody>
+</table>
+<p>Requires Node.js 22.18 or newer, on macOS, Linux or Windows. <code>agent-bin</code> itself makes no network calls and needs no sign-in; the one program it runs to search is your own <code>claude</code>.</p>
+<h2 id="start" class="tsd-anchor-link">Start<a href="#start" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
+<pre><code class="sh"><span class="hl-0">npm</span><span class="hl-1"> </span><span class="hl-2">install</span><span class="hl-1"> </span><span class="hl-3">-g</span><span class="hl-1"> </span><span class="hl-2">agent-bin</span>
+</code><button type="button">Copy</button></pre>
+
+<p>In a project that has a skill providing <code>report</code>:</p>
+<pre><code class="sh"><span class="hl-0">agent-bin</span><span class="hl-1"> </span><span class="hl-2">which</span><span class="hl-1"> </span><span class="hl-2">report</span><span class="hl-1">          </span><span class="hl-4"># the file that provides it</span><br/><span class="hl-0">agent-bin</span><span class="hl-1"> </span><span class="hl-2">run</span><span class="hl-1"> </span><span class="hl-2">report</span><span class="hl-1"> </span><span class="hl-3">--week</span><span class="hl-1"> </span><span class="hl-5">12</span><span class="hl-1">  </span><span class="hl-4"># run it; arguments, input, output and exit code pass through</span>
+</code><button type="button">Copy</button></pre>
+
+<p>To type <code>report</code> on its own, set up your <code>PATH</code> once per machine, then link the command:</p>
+<pre><code class="sh"><span class="hl-0">agent-bin</span><span class="hl-1"> </span><span class="hl-2">setup</span><span class="hl-1">          </span><span class="hl-4"># then open a new terminal</span><br/><span class="hl-0">agent-bin</span><span class="hl-1"> </span><span class="hl-2">link</span><span class="hl-1"> </span><span class="hl-2">report</span><br/><span class="hl-0">report</span><span class="hl-1"> </span><span class="hl-3">--week</span><span class="hl-1"> </span><span class="hl-5">12</span>
+</code><button type="button">Copy</button></pre>
+
+<p><code>link</code> writes launchers to <code>~/.local/bin</code> (<code>%USERPROFILE%\.local\bin</code> on Windows) and never changes <code>PATH</code>; when that folder is not on it, it tells you to run <code>setup</code>.</p>
+<p>A linked command looks the package up each time it runs, from the folder you are in. Updating, reinstalling or moving the package needs no new link, and in a project with its own copy you get that copy.</p>
+<h2 id="for-skill-and-plugin-authors-list-your-commands" class="tsd-anchor-link">For skill and plugin authors: list your commands<a href="#for-skill-and-plugin-authors-list-your-commands" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
+<p>Put <code>agent-bin.json</code> at the skill or plugin root (beside <code>SKILL.md</code>, or at the plugin's top folder):</p>
+<pre><code class="json"><span class="hl-1">{ </span><span class="hl-6">&quot;bin&quot;</span><span class="hl-1">: { </span><span class="hl-6">&quot;report&quot;</span><span class="hl-1">: </span><span class="hl-2">&quot;scripts/report.py&quot;</span><span class="hl-1">, </span><span class="hl-6">&quot;report-check&quot;</span><span class="hl-1">: </span><span class="hl-2">&quot;scripts/check.mjs&quot;</span><span class="hl-1"> } }</span>
+</code><button type="button">Copy</button></pre>
+
+<p>Each path is relative to that folder and stays inside it. Without an <code>agent-bin.json</code>, <code>agent-bin</code> reads <code>&quot;bin&quot;</code> from <code>package.json</code>, so a Node package needs nothing new. When there is an <code>agent-bin.json</code>, it is the whole list.</p>
+<p>How a file is run:</p>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Run with</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>.js</code>, <code>.mjs</code>, <code>.cjs</code></td>
+<td>the Node that runs <code>agent-bin</code></td>
+</tr>
+<tr>
+<td>anything else, on macOS and Linux</td>
+<td>its <code>#!</code> line. The file must be executable (commit it that way: <code>git update-index --chmod=+x &lt;file&gt;</code>) and use LF line endings</td>
+</tr>
+<tr>
+<td>anything else, on Windows</td>
+<td>the program its <code>#!</code> line names, which must be on <code>PATH</code> as an <code>.exe</code></td>
+</tr>
+</tbody>
+</table>
+<p>For example, a Python command starts with <code>#!/usr/bin/env python3</code>. <code>agent-bin</code> installs no languages: the person running the command needs the interpreter. Ship the command with everything else it needs, because installers copy files and run no package manager.</p>
+<h2 id="which-copy-runs" class="tsd-anchor-link">Which copy runs<a href="#which-copy-runs" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
+<ol>
+<li>The current folder, then each folder above it. The nearest one that provides the command wins.</li>
+<li>Only if none does, your user install.</li>
+</ol>
+<p><code>agent-bin which --user</code> skips step 1.</p>
+<p>Links to one folder, and identical copies that an installer wrote for different agents, count as one. Two <strong>different</strong> copies at the same level that provide the same command are an error that names both; <code>agent-bin</code> does not choose. Remove one of them.</p>
+<p>When <code>claude</code> is not on <code>PATH</code>, Claude Code plugins are not searched. <code>which</code> says so, as does any &quot;not found&quot; message. <code>run</code> and linked commands add nothing to a command's own output.</p>
+<h2 id="commands" class="tsd-anchor-link">Commands<a href="#commands" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
+<pre><code><span class="hl-7">agent</span><span class="hl-1">-</span><span class="hl-7">bin</span><span class="hl-1"> </span><span class="hl-7">which</span><span class="hl-1"> &lt;</span><span class="hl-7">command</span><span class="hl-1">&gt; [--</span><span class="hl-7">user</span><span class="hl-1">] [--</span><span class="hl-7">json</span><span class="hl-1">]   </span><span class="hl-7">print</span><span class="hl-1"> </span><span class="hl-7">the</span><span class="hl-1"> </span><span class="hl-7">file</span><span class="hl-1"> </span><span class="hl-7">that</span><span class="hl-1"> </span><span class="hl-7">provides</span><span class="hl-1"> </span><span class="hl-7">a</span><span class="hl-1"> </span><span class="hl-7">command</span><br/><span class="hl-7">agent</span><span class="hl-1">-</span><span class="hl-7">bin</span><span class="hl-1"> </span><span class="hl-7">run</span><span class="hl-1"> &lt;</span><span class="hl-7">command</span><span class="hl-1">&gt; [</span><span class="hl-7">args</span><span class="hl-1">...]             </span><span class="hl-7">find</span><span class="hl-1"> </span><span class="hl-7">a</span><span class="hl-1"> </span><span class="hl-7">command</span><span class="hl-1"> </span><span class="hl-7">and</span><span class="hl-1"> </span><span class="hl-7">run</span><span class="hl-1"> </span><span class="hl-7">it</span><br/><span class="hl-7">agent</span><span class="hl-1">-</span><span class="hl-7">bin</span><span class="hl-1"> </span><span class="hl-7">setup</span><span class="hl-1"> [--</span><span class="hl-7">dry</span><span class="hl-1">-</span><span class="hl-7">run</span><span class="hl-1">]                   </span><span class="hl-7">put</span><span class="hl-1"> </span><span class="hl-7">linked</span><span class="hl-1"> </span><span class="hl-7">commands</span><span class="hl-1"> </span><span class="hl-7">on</span><span class="hl-1"> </span><span class="hl-7">your</span><span class="hl-1"> </span><span class="hl-8">PATH</span><span class="hl-1">, </span><span class="hl-7">once</span><br/><span class="hl-7">agent</span><span class="hl-1">-</span><span class="hl-7">bin</span><span class="hl-1"> </span><span class="hl-7">link</span><span class="hl-1"> &lt;</span><span class="hl-7">command</span><span class="hl-1">&gt;                      </span><span class="hl-7">make</span><span class="hl-1"> </span><span class="hl-7">the</span><span class="hl-1"> </span><span class="hl-7">command</span><span class="hl-1"> </span><span class="hl-7">runnable</span><span class="hl-1"> </span><span class="hl-7">by</span><span class="hl-1"> </span><span class="hl-7">name</span><br/><span class="hl-7">agent</span><span class="hl-1">-</span><span class="hl-7">bin</span><span class="hl-1"> </span><span class="hl-7">unlink</span><span class="hl-1"> &lt;</span><span class="hl-7">command</span><span class="hl-1">&gt;                    </span><span class="hl-7">remove</span><span class="hl-1"> </span><span class="hl-7">that</span><span class="hl-1"> </span><span class="hl-7">launcher</span><br/><span class="hl-7">agent</span><span class="hl-1">-</span><span class="hl-7">bin</span><span class="hl-1"> --</span><span class="hl-7">help</span><span class="hl-1"> | --</span><span class="hl-7">version</span>
+</code><button>Copy</button></pre>
+
+<table>
+<thead>
+<tr>
+<th>Exit code</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>done</td>
+</tr>
+<tr>
+<td>1</td>
+<td>no installed skill or plugin provides the command, or <code>unlink</code> found no launcher</td>
+</tr>
+<tr>
+<td>2</td>
+<td>bad arguments, two different copies, a file <code>agent-bin</code> did not write, or any other failure</td>
+</tr>
+</tbody>
+</table>
+<p><code>run</code> and linked commands exit with the command's own code.</p>
+<p><code>which --json</code> prints:</p>
+<pre><code class="json"><span class="hl-1">{</span><br/><span class="hl-1">  </span><span class="hl-6">&quot;command&quot;</span><span class="hl-1">: </span><span class="hl-2">&quot;report&quot;</span><span class="hl-1">,</span><br/><span class="hl-1">  </span><span class="hl-6">&quot;entry&quot;</span><span class="hl-1">: </span><span class="hl-2">&quot;/home/me/project/.agents/skills/report/scripts/report.py&quot;</span><span class="hl-1">,</span><br/><span class="hl-1">  </span><span class="hl-6">&quot;folder&quot;</span><span class="hl-1">: </span><span class="hl-2">&quot;/home/me/project/.agents/skills/report&quot;</span><span class="hl-1">,</span><br/><span class="hl-1">  </span><span class="hl-6">&quot;scope&quot;</span><span class="hl-1">: </span><span class="hl-2">&quot;project&quot;</span><span class="hl-1">,</span><br/><span class="hl-1">  </span><span class="hl-6">&quot;source&quot;</span><span class="hl-1">: </span><span class="hl-2">&quot;skill-folder&quot;</span><span class="hl-1">,</span><br/><span class="hl-1">  </span><span class="hl-6">&quot;version&quot;</span><span class="hl-1">: </span><span class="hl-2">&quot;1.2.0&quot;</span><span class="hl-1">,</span><br/><span class="hl-1">  </span><span class="hl-6">&quot;notes&quot;</span><span class="hl-1">: []</span><br/><span class="hl-1">}</span>
+</code><button type="button">Copy</button></pre>
+
+<p><code>source</code> is <code>skill-folder</code>, <code>claude-plugin</code>, <code>codex-plugin</code> or <code>apm</code>. <code>version</code> comes from the folder's <code>package.json</code> and is absent without one. <code>notes</code> lists what was skipped or could not be read.</p>
+<h2 id="what-changes" class="tsd-anchor-link">What <code>setup</code> changes<a href="#what-changes" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
+<p><code>setup</code> follows <a href="https://docs.volta.sh/reference/setup"><code>volta setup</code></a>. Running it again changes nothing, and <code>--dry-run</code> only prints.</p>
+<ul>
+<li>
+<p><strong>macOS and Linux:</strong> it adds a marked <code># &gt;&gt;&gt; agent-bin &gt;&gt;&gt;</code> block that puts <code>~/.local/bin</code> first on <code>PATH</code> to these files, creating those that are missing. To undo it, delete the block.</p>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>When</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>~/.profile</code></td>
+<td>always</td>
+</tr>
+<tr>
+<td>the file named by <code>$PROFILE</code></td>
+<td>when set</td>
+</tr>
+<tr>
+<td><code>.zshenv</code> (under <code>$ZDOTDIR</code> if set)</td>
+<td>your shell is zsh, or it exists; otherwise an existing <code>.zshrc</code></td>
+</tr>
+<tr>
+<td><code>~/.bashrc</code>, <code>~/.bash_profile</code></td>
+<td>only when they exist</td>
+</tr>
+<tr>
+<td><code>~/.config/fish/config.fish</code></td>
+<td>your shell is fish, or it exists</td>
+</tr>
+</tbody>
+</table>
+</li>
+<li>
+<p><strong>Windows:</strong> it puts <code>%USERPROFILE%\.local\bin</code>, written out in full, at the front of your user <code>Path</code> variable. No administrator rights are needed. To undo it, remove that entry in &quot;Edit environment variables for your account&quot;.</p>
+</li>
+</ul>
+<h2 id="for-agents" class="tsd-anchor-link">For agents<a href="#for-agents" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
+<p><a href="https://github.com/kmalakoff/agent-bin/tree/master/skills/agent-bin"><code>skills/agent-bin</code></a> teaches an agent these commands: <code>npx skills add kmalakoff/agent-bin</code>.</p>
+<h2 id="what-writes" class="tsd-anchor-link">What <code>link</code> writes<a href="#what-writes" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
+<ul>
+<li>Launchers in <code>~/.local/bin</code>: <code>&lt;command&gt;</code>, <code>&lt;command&gt;.cmd</code> and <code>&lt;command&gt;.ps1</code>, written with npm's <a href="https://github.com/npm/cmd-shim"><code>cmd-shim</code></a>. They run <code>node</code> from your <code>PATH</code>.</li>
+<li>A copy of <code>agent-bin</code>'s own lookup code in <code>~/.local/share/agent-bin/</code> (<code>%LOCALAPPDATA%\agent-bin\</code> on Windows). Launchers run that copy, so they keep working after a Node version switch moves your global npm packages. Run <code>agent-bin link &lt;command&gt;</code> again after upgrading <code>agent-bin</code> to refresh it.</li>
+</ul>
+<p><code>link</code> and <code>unlink</code> never overwrite or remove a launcher file they did not write. <code>node</code>, <code>claude</code> and <code>agent-bin</code> cannot be linked.</p>
+<h2 id="library" class="tsd-anchor-link">Library<a href="#library" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
+<pre><code class="js"><span class="hl-9">import</span><span class="hl-1"> { </span><span class="hl-7">which</span><span class="hl-1"> } </span><span class="hl-9">from</span><span class="hl-1"> </span><span class="hl-2">&#39;agent-bin&#39;</span><span class="hl-1">;</span><br/><br/><span class="hl-3">const</span><span class="hl-1"> { </span><span class="hl-8">entry</span><span class="hl-1">, </span><span class="hl-8">scope</span><span class="hl-1"> } = </span><span class="hl-0">which</span><span class="hl-1">(</span><span class="hl-2">&#39;report&#39;</span><span class="hl-1">, { </span><span class="hl-7">cwd:</span><span class="hl-1"> </span><span class="hl-7">process</span><span class="hl-1">.</span><span class="hl-0">cwd</span><span class="hl-1">() });</span><br/><span class="hl-7">console</span><span class="hl-1">.</span><span class="hl-0">log</span><span class="hl-1">(</span><span class="hl-7">scope</span><span class="hl-1">, </span><span class="hl-7">entry</span><span class="hl-1">);</span>
+</code><button type="button">Copy</button></pre>
+
+<p><code>which(command, { cwd, user })</code> is synchronous and returns the record shown above. It throws <code>NotFoundError</code> (with <code>searched</code> and <code>notes</code>) or <code>ConflictError</code> (with <code>folders</code>). <code>entry</code> is JavaScript or a script with a <code>#!</code> line, as in the table above.</p>
+<h2 id="trust" class="tsd-anchor-link">Trust<a href="#trust" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
+<p><code>agent-bin</code> runs code from installed skills and plugins, including those in the folder you are in. As with <code>npm run</code>, do not run a command inside a project you do not trust: its copy takes priority over yours.</p>
+<h2 id="help-and-license" class="tsd-anchor-link">Help and license<a href="#help-and-license" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
+<p>Questions and bugs: <a href="https://github.com/kmalakoff/agent-bin/issues">GitHub issues</a>. MIT license.</p>
+</div></div>
+<div class="col-sidebar">
+<div class="page-menu">
+<div class="tsd-navigation settings">
+<details class="tsd-accordion"><summary class="tsd-accordion-summary"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="assets/icons.svg#icon-chevronDown"></use></svg>
+<h3>Settings</h3></summary>
+<div class="tsd-accordion-details">
+<div class="tsd-filter-visibility"><span class="settings-label">Member Visibility</span>
+<ul id="tsd-filter-options">
+<li class="tsd-filter-item"><label class="tsd-filter-input"><input type="checkbox" id="tsd-filter-protected" name="protected"/><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect class="tsd-checkbox-background" width="30" height="30" x="1" y="1" rx="6" fill="none"></rect><path class="tsd-checkbox-checkmark" d="M8.35422 16.8214L13.2143 21.75L24.6458 10.25" stroke="none" stroke-width="3.5" stroke-linejoin="round" fill="none"></path></svg><span>Protected</span></label></li>
+<li class="tsd-filter-item"><label class="tsd-filter-input"><input type="checkbox" id="tsd-filter-inherited" name="inherited" checked/><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect class="tsd-checkbox-background" width="30" height="30" x="1" y="1" rx="6" fill="none"></rect><path class="tsd-checkbox-checkmark" d="M8.35422 16.8214L13.2143 21.75L24.6458 10.25" stroke="none" stroke-width="3.5" stroke-linejoin="round" fill="none"></path></svg><span>Inherited</span></label></li></ul></div>
+<div class="tsd-theme-toggle"><label class="settings-label" for="tsd-theme">Theme</label><select id="tsd-theme"><option value="os">OS</option><option value="light">Light</option><option value="dark">Dark</option></select></div></div></details></div>
+<details open class="tsd-accordion tsd-page-navigation"><summary class="tsd-accordion-summary"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="assets/icons.svg#icon-chevronDown"></use></svg>
+<h3>On This Page</h3></summary>
+<div class="tsd-accordion-details"><a href="#agent-bin"><span>agent-<wbr/>bin</span></a>
+<ul>
+<li><a href="#start"><span>Start</span></a></li>
+<li><a href="#for-skill-and-plugin-authors-list-your-commands"><span>For skill and plugin authors: list your commands</span></a></li>
+<li><a href="#which-copy-runs"><span>Which copy runs</span></a></li>
+<li><a href="#commands"><span>Commands</span></a></li>
+<li><a href="#what-changes"><span>What  changes</span></a></li>
+<li><a href="#for-agents"><span>For agents</span></a></li>
+<li><a href="#what-writes"><span>What  writes</span></a></li>
+<li><a href="#library"><span>Library</span></a></li>
+<li><a href="#trust"><span>Trust</span></a></li>
+<li><a href="#help-and-license"><span>Help and license</span></a></li></ul></div></details></div>
+<div class="site-menu">
+<nav class="tsd-navigation"><a href="modules.html">agent-bin</a>
+<ul class="tsd-small-nested-navigation" id="tsd-nav-container">
+<li>Loading...</li></ul></nav></div></div></div><footer>
+<p class="tsd-generator">Generated using <a href="https://typedoc.org/" target="_blank">TypeDoc</a></p></footer>
+<div class="overlay"></div></body></html>
