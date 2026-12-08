@@ -1,0 +1,11 @@
+# Changelog
+
+All notable changes to agent-bin are documented here.
+
+## [0.1.0]
+
+### Added
+
+- `agent-bin which`, `run`, `setup`, `link` and `unlink`, and the library function `which`.
+- A skill, `skills/agent-bin`, for agents that set up and link commands.
+- Commands listed in `agent-bin.json`, or in `package.json` `"bin"`, in any language with a `#!` line.

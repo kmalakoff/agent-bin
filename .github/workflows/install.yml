@@ -1,0 +1,58 @@
+# Install routes: each job is a fresh runner with one real installer. The suite installs a fixture plugin (served from the runner)
+# at user and at project scope, then finds, runs and links its Node and Python commands, before and after an update.
+# Each system also runs `agent-bin setup` once (in the skills job): it changes the user's PATH, so it needs a disposable runner.
+name: Install routes
+on:
+  push:
+    branches:
+      - master
+jobs:
+  install:
+    name: ${{ matrix.route }} ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        # macOS passed every route and `setup` in run 47958904440 (commit 91765bc); turn it on again only when OS-specific code changes.
+        os: [ubuntu-latest, windows-latest]
+        # os: [ubuntu-latest, windows-latest, macos-latest]
+        route: [claude-plugin, skills, apm]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - uses: actions/setup-python@v7
+        with:
+          python-version: 3
+      - run: python3 --version
+      - run: git config --global user.name "Github Actions"
+      - run: git config --global user.email "actions@users.noreply.github.com"
+      - name: Install Claude Code
+        if: matrix.route == 'claude-plugin'
+        run: npm install -g --allow-scripts=@anthropic-ai/claude-code @anthropic-ai/claude-code
+      - name: Install APM (Linux and macOS)
+        if: matrix.route == 'apm' && runner.os != 'Windows'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          curl -fsSL https://aka.ms/apm-unix | sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Install APM (Windows)
+        if: matrix.route == 'apm' && runner.os == 'Windows'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          irm https://aka.ms/apm-windows | iex
+          Add-Content -Path $env:GITHUB_PATH -Value "$env:LOCALAPPDATA\Programs\apm\current"
+      # `setup` is proven in a new zsh; Ubuntu's runner has none.
+      - name: Install zsh (Linux)
+        if: matrix.route == 'skills' && runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y zsh
+      - run: npm ci
+      - run: npm run prepublishOnly
+      - run: npm run test:installed
+        env:
+          INSTALL_ROUTE: ${{ matrix.route }}
+      - if: matrix.route == 'skills'
+        run: npm run test:setup

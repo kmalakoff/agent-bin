@@ -1,0 +1,69 @@
+{
+  "name": "agent-bin",
+  "version": "0.0.0",
+  "description": "Run a command shipped by an installed agent skill or plugin by name, in any language: found at run time, project first then user, for npx skills, Claude Code plugins, APM and Codex",
+  "keywords": [
+    "agent",
+    "agent-plugins",
+    "agent-skills",
+    "apm",
+    "bin",
+    "claude-code",
+    "npx-skills",
+    "plugin",
+    "skills",
+    "which"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+ssh://git@github.com/kmalakoff/agent-bin.git"
+  },
+  "license": "MIT",
+  "author": "Kevin Malakoff <kmalakoff@gmail.com> (https://github.com/kmalakoff)",
+  "type": "module",
+  "exports": {
+    ".": {
+      "import": "./dist/esm/index.js",
+      "require": "./dist/cjs/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "main": "dist/cjs/index.js",
+  "source": "src/index.ts",
+  "types": "dist/cjs/index.d.ts",
+  "bin": {
+    "agent-bin": "bin/cli.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsds build",
+    "format": "tsds format",
+    "prepare": "tsds build",
+    "prepublishOnly": "tsds validate",
+    "test": "tsds test:node --no-timeouts",
+    "test:engines": "nvu engines tsds test:node --no-timeouts",
+    "test:installed": "tsds test:node --no-timeouts test/integration/installers.live.ts",
+    "test:setup": "tsds test:node --no-timeouts test/integration/setup.live.ts",
+    "version": "tsds version"
+  },
+  "dependencies": {
+    "cmd-shim": "~8.0.0",
+    "write-file-atomic": "~7.0.0"
+  },
+  "devDependencies": {
+    "@types/cmd-shim": "*",
+    "@types/mocha": "*",
+    "@types/node": "^22",
+    "@types/write-file-atomic": "^4.0.3",
+    "cross-spawn-cb": "^3.3.1",
+    "fs-remove-compat": "^1.1.1",
+    "node-version-use": "*",
+    "ts-dev-stack": "*",
+    "tsds-config": "*"
+  },
+  "engines": {
+    "node": ">=22.18"
+  }
+}
