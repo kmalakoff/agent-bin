@@ -11,8 +11,10 @@ export const isWindows = process.platform === 'win32' || /^(msys|cygwin)$/.test(
 /** The folders whose `skills/` the installers and harnesses write, in a project and in the home folder. Order breaks ties. */
 export const HARNESS_FOLDERS = ['.agents', '.claude', '.hermes', '.cursor', '.codex'];
 
-/** Names that cannot be linked: the launcher runs `node`, and the lookup runs `claude`. */
+/** Names that cannot be linked: the launcher runs `node`, and a `claude` launcher would stand in for Claude Code. */
 export const RESERVED_COMMANDS = [NAME, 'node', 'claude'];
+
+export const INSTALLERS = ['skills', 'claude', 'codex', 'apm'] as const;
 
 /** Lists a folder's commands for any language; without it, `package.json` is read. */
 export const MANIFEST = 'agent-bin.json';

@@ -5,21 +5,21 @@ import { apmCopies } from './lib/apm.ts';
 import type { ClaudePlugin } from './lib/claude.ts';
 import { isFile, isFolder, list, type Notes, pathKey, realPath } from './lib/fs.ts';
 import { harnessHomes } from './lib/paths.ts';
-import type { Source } from './types.ts';
+import type { Installer } from './types.ts';
 
 export interface Candidate {
   folder: string;
-  source: Source;
+  source: Installer;
 }
 
 export interface Lookup {
   notes: Notes;
   claude: () => ClaudePlugin[];
-  /** Look only through this source; the others are not read, so `claude` runs only for its own. */
-  only?: Source;
+  /** Look only through this installer; the others are not read. */
+  only?: Installer;
 }
 
-const wants = ({ only }: Lookup, source: Source) => only === undefined || only === source;
+const wants = ({ only }: Lookup, installer: Installer) => only === undefined || only === installer;
 
 function isSkill(folder: string): boolean {
   return isFile(join(folder, 'SKILL.md'));
@@ -39,8 +39,16 @@ function skillsIn(root: string, nested: boolean, notes: Notes): string[] {
 }
 
 /** A plugin folder carries commands in its own `package.json` or in a skill's. */
-function plugin(folder: string, source: Source, notes: Notes): Candidate[] {
+function plugin(folder: string, source: Installer, notes: Notes): Candidate[] {
   return [folder, ...skillsIn(join(folder, 'skills'), false, notes)].map((found) => ({ folder: found, source }));
+}
+
+/** Plugins Claude Code loads from a skills folder (`<name>@skills-dir`); its install record does not list them. */
+function skillsDirPlugins(root: string, notes: Notes): Candidate[] {
+  return list(root, notes)
+    .map((entry) => join(root, entry.name))
+    .filter((folder) => isFile(join(folder, '.claude-plugin', 'plugin.json')))
+    .flatMap((folder) => plugin(folder, 'claude', notes));
 }
 
 function fromApm(lockFile: string, base: string, notes: Notes): Candidate[] {
@@ -60,14 +68,16 @@ export function projectCandidates(folder: string, lookup: Lookup): Candidate[] {
   // walking up from a folder under home passes home itself, whose folders are the user install
   const userRoots = new Set([...userSkillRoots(), ...HARNESS_FOLDERS.map((name) => join(homes.home, name, 'skills'))].map(pathKey));
   const found: Candidate[] = [];
-  for (const name of wants(lookup, 'skill-folder') ? HARNESS_FOLDERS : []) {
+  for (const name of wants(lookup, 'skills') ? HARNESS_FOLDERS : []) {
     const root = join(folder, name, 'skills');
     if (userRoots.has(pathKey(root))) continue;
-    found.push(...skillsIn(root, name === '.hermes', notes).map((skill) => ({ folder: skill, source: 'skill-folder' as const })));
+    found.push(...skillsIn(root, name === '.hermes', notes).map((skill) => ({ folder: skill, source: 'skills' as const })));
   }
   if (wants(lookup, 'apm') && pathKey(folder) !== pathKey(homes.home) && pathKey(folder) !== pathKey(homes.apm)) found.push(...fromApm(join(folder, 'apm.lock.yaml'), folder, notes));
-  for (const row of wants(lookup, 'claude-plugin') ? claude() : []) {
-    if (row.projectPath && pathKey(row.projectPath) === pathKey(folder)) found.push(...plugin(row.installPath, 'claude-plugin', notes));
+  if (wants(lookup, 'claude')) {
+    for (const row of claude()) if (row.projectPath && pathKey(row.projectPath) === pathKey(folder)) found.push(...plugin(row.installPath, 'claude', notes));
+    const root = join(folder, '.claude', 'skills');
+    if (!userRoots.has(pathKey(root))) found.push(...skillsDirPlugins(root, notes));
   }
   return found;
 }
@@ -76,16 +86,19 @@ export function userCandidates(lookup: Lookup): Candidate[] {
   const { notes, claude } = lookup;
   const homes = harnessHomes();
   const found: Candidate[] = [];
-  for (const root of wants(lookup, 'skill-folder') ? userSkillRoots() : []) {
+  for (const root of wants(lookup, 'skills') ? userSkillRoots() : []) {
     const nested = homes.hermes.some((hermes) => root === join(hermes, 'skills'));
-    found.push(...skillsIn(root, nested, notes).map((folder) => ({ folder, source: 'skill-folder' as const })));
+    found.push(...skillsIn(root, nested, notes).map((folder) => ({ folder, source: 'skills' as const })));
   }
-  for (const row of wants(lookup, 'claude-plugin') ? claude() : []) if (!row.projectPath) found.push(...plugin(row.installPath, 'claude-plugin', notes));
+  if (wants(lookup, 'claude')) {
+    for (const row of claude()) if (!row.projectPath) found.push(...plugin(row.installPath, 'claude', notes));
+    found.push(...skillsDirPlugins(join(homes.claude, 'skills'), notes));
+  }
   const cache = join(homes.codex, 'plugins', 'cache');
-  for (const market of wants(lookup, 'codex-plugin') ? list(cache, notes) : []) {
+  for (const market of wants(lookup, 'codex') ? list(cache, notes) : []) {
     for (const name of list(join(cache, market.name), notes)) {
       for (const version of list(join(cache, market.name, name.name), notes)) {
-        if (version.isDirectory()) found.push(...plugin(join(cache, market.name, name.name, version.name), 'codex-plugin', notes));
+        if (version.isDirectory()) found.push(...plugin(join(cache, market.name, name.name, version.name), 'codex', notes));
       }
     }
   }

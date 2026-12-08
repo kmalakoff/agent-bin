@@ -71,6 +71,11 @@ export function writeSkill(skills: string, name: string, { packageJson, agentBin
   return folder;
 }
 
+/** Writes Claude Code's install record, in the shape Claude Code 2.1 writes it. */
+export function claudeRecord(home: string, rows: { installPath: string; scope: string; projectPath?: string }[]): void {
+  write(join(home, '.claude', 'plugins', 'installed_plugins.json'), JSON.stringify({ version: 2, plugins: rows.length ? { 'alpha@market': rows } : {} }));
+}
+
 /** A skill whose `hi` command prints `says`. */
 export function hiSkill(skills: string, name: string, says: string): string {
   return writeSkill(skills, name, { packageJson: { name, bin: { hi: 'hi.mjs' } }, files: { 'hi.mjs': `console.log(${JSON.stringify(says)});\n` } });

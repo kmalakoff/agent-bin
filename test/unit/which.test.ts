@@ -2,9 +2,8 @@ import { cpSync, mkdirSync, symlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import assert from 'assert';
 import { ConflictError, NotFoundError } from '../../src/errors.ts';
-import { CLAUDE_MISSING } from '../../src/lib/claude.ts';
 import { which } from '../../src/which.ts';
-import { type Account, environment, hiSkill, makeAccount, useEnvironment, write } from '../lib/account.ts';
+import { type Account, claudeRecord, environment, hiSkill, makeAccount, useEnvironment, write } from '../lib/account.ts';
 
 describe('which', () => {
   let account: Account;
@@ -15,7 +14,7 @@ describe('which', () => {
 
   beforeEach(() => {
     account = makeAccount('which');
-    // an empty PATH: no claude, so only the folders written here are searched
+    // an empty PATH: the lookup starts no program
     restore = useEnvironment(environment(account.home, [], ''));
   });
   afterEach(() => {
@@ -23,12 +22,13 @@ describe('which', () => {
     account.remove();
   });
 
-  it('throws NotFoundError naming where it looked, and that Claude Code plugins were skipped', () => {
+  it('throws NotFoundError naming where it looked', () => {
     assert.throws(find, (error: NotFoundError) => {
       assert.ok(error instanceof NotFoundError);
       assert.ok(error.searched[0].includes(account.project));
       assert.ok(error.searched.some((place) => place.includes(user('.agents', 'skills'))));
-      assert.deepStrictEqual(error.notes, [CLAUDE_MISSING]);
+      assert.ok(error.searched.some((place) => place.includes(user('.claude', 'plugins'))));
+      assert.deepStrictEqual(error.notes, []);
       return true;
     });
   });
@@ -39,8 +39,8 @@ describe('which', () => {
     assert.strictEqual(found.folder, folder);
     assert.strictEqual(found.entry, join(folder, 'hi.mjs'));
     assert.strictEqual(found.scope, 'user');
-    assert.strictEqual(found.source, 'skill-folder');
-    assert.deepStrictEqual(found.notes, [CLAUDE_MISSING]);
+    assert.strictEqual(found.source, 'skills');
+    assert.deepStrictEqual(found.notes, []);
   });
 
   it('takes the project over the user, from a folder below it, and the user with `user`', () => {
@@ -94,7 +94,7 @@ describe('which', () => {
     write(join(plugin, 'package.json'), JSON.stringify({ version: '0.1.0', bin: { 'hi-root': 'root.mjs' } }));
     write(join(plugin, 'root.mjs'), '');
     assert.strictEqual(find().folder, skill);
-    assert.strictEqual(find().source, 'codex-plugin');
+    assert.strictEqual(find().source, 'codex');
     assert.strictEqual(which('hi-root', { cwd: account.project }).folder, plugin);
   });
 
@@ -104,6 +104,60 @@ describe('which', () => {
     write(project('apm.lock.yaml'), ['lockfile_version: "1"', 'dependencies:', '- repo_url: x', '  native_plugin:', '    root: .agents/plugins/alpha', ''].join('\n'));
     assert.strictEqual(find().folder, skill);
     assert.strictEqual(find().source, 'apm');
+  });
+
+  it('finds a Claude Code plugin at user scope, and at project scope only in its project', () => {
+    const own = user('.claude', 'plugins', 'cache', 'market', 'alpha', '1.0.0');
+    const local = user('.claude', 'plugins', 'cache', 'market', 'alpha', '2.0.0');
+    hiSkill(join(own, 'skills'), 'alpha', 'user');
+    hiSkill(join(local, 'skills'), 'alpha', 'project');
+    claudeRecord(account.home, [
+      { scope: 'user', installPath: own },
+      { scope: 'project', installPath: local, projectPath: account.project },
+    ]);
+    const found = find();
+    assert.deepStrictEqual([found.folder, found.scope, found.source], [join(local, 'skills', 'alpha'), 'project', 'claude']);
+    assert.strictEqual(which('hi', { cwd: account.root }).folder, join(own, 'skills', 'alpha'));
+  });
+
+  it('reads the record from CLAUDE_CODE_PLUGIN_CACHE_DIR when set', () => {
+    const root = join(account.root, 'plugins-root');
+    const plugin = join(account.root, 'plugin');
+    const skill = hiSkill(join(plugin, 'skills'), 'alpha', 'moved');
+    write(join(root, 'installed_plugins.json'), JSON.stringify({ version: 2, plugins: { 'alpha@market': [{ scope: 'user', installPath: plugin }] } }));
+    process.env.CLAUDE_CODE_PLUGIN_CACHE_DIR = root;
+    assert.strictEqual(find().folder, skill);
+  });
+
+  it('says so when the record is in a format it does not know', () => {
+    const file = user('.claude', 'plugins', 'installed_plugins.json');
+    write(file, JSON.stringify({ version: 3, plugins: {} }));
+    assert.throws(find, (error: NotFoundError) => {
+      assert.strictEqual(error.notes.length, 1);
+      assert.ok(error.notes[0].includes(file) && error.notes[0].includes('version 3'), error.notes[0]);
+      return true;
+    });
+  });
+
+  it('finds a plugin in a skills folder, which the record does not list', () => {
+    const plugin = project('.claude', 'skills', 'alpha');
+    write(join(plugin, '.claude-plugin', 'plugin.json'), '{"name":"alpha"}');
+    const skill = hiSkill(join(plugin, 'skills'), 'alpha', 'skills-dir');
+    const found = find();
+    assert.deepStrictEqual([found.folder, found.source], [skill, 'claude']);
+  });
+
+  it('searches only the installer it is given', () => {
+    const folder = hiSkill(user('.agents', 'skills'), 'alpha', 'skills');
+    const codex = hiSkill(user('.codex', 'plugins', 'cache', 'market', 'alpha', '1.0.0', 'skills'), 'alpha', 'codex');
+    assert.throws(find, ConflictError);
+    assert.strictEqual(find({ installer: 'skills' }).folder, folder);
+    assert.strictEqual(find({ installer: 'codex' }).folder, codex);
+    assert.throws(
+      () => find({ installer: 'apm' }),
+      (error: NotFoundError) => error instanceof NotFoundError && !error.searched.some((place) => place.includes('Codex') || place.startsWith('user skills'))
+    );
+    assert.throws(() => find({ installer: 'npm' }), /not an installer/);
   });
 
   it('refuses a name that is not a file name', () => {

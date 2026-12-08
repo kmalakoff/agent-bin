@@ -19,9 +19,11 @@ export function harnessHomes() {
   const home = homedir();
   // Hermes itself defaults to %LOCALAPPDATA%\hermes on Windows; the installers write ~/.hermes there
   const hermes = env.HERMES_HOME ? [env.HERMES_HOME] : [join(home, '.hermes'), ...(isWindows && env.LOCALAPPDATA ? [join(env.LOCALAPPDATA, 'hermes')] : [])];
+  const claude = env.CLAUDE_CONFIG_DIR || join(home, '.claude');
   return {
     home,
-    claude: env.CLAUDE_CONFIG_DIR || join(home, '.claude'),
+    claude,
+    claudePlugins: env.CLAUDE_CODE_PLUGIN_CACHE_DIR || join(claude, 'plugins'),
     codex: env.CODEX_HOME || join(home, '.codex'),
     apm: env.APM_HOME || join(home, '.apm'),
     hermes,

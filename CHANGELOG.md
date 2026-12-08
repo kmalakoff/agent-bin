@@ -2,6 +2,18 @@
 
 All notable changes to agent-bin are documented here.
 
+## [0.3.0]
+
+### Added
+
+- `which(command, { installer })` searches only `skills`, `claude`, `codex` or `apm`.
+
+### Changed
+
+- A linked command searches every installer again, as `which` does: the project first, with the conflict check. It no longer prefers the way it was installed when it was linked. Run `agent-bin link <command>` once after upgrading to refresh what linked commands run.
+- A lookup reads Claude Code's install record instead of running `claude plugin list`, so it no longer waits for Claude Code to start, and `claude` need not be on `PATH`. Plugins synced from claude.ai or from a seed directory are no longer found.
+- `source`, in `which --json` and the returned record, is now `skills`, `claude`, `codex` or `apm`; it was `skill-folder`, `claude-plugin`, `codex-plugin` or `apm`. The type `Source` is now `Installer`. Commands linked with 0.1.0 or 0.2.0 keep working.
+
 ## [0.2.0]
 
 ### Changed

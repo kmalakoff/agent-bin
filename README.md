@@ -7,11 +7,11 @@ It reads what these installers write, at project and user scope:
 | Installed with | Read from |
 |---|---|
 | [`npx skills`](https://github.com/vercel-labs/skills) | the skills folders: `.agents`, `.claude`, `.hermes`, `.cursor`, `.codex` |
-| Claude Code plugins | `claude plugin list --json`, so `claude` must be on `PATH` |
+| Claude Code plugins | Claude Code's install record, `~/.claude/plugins/installed_plugins.json`, and plugins kept in `.claude/skills` |
 | [Agent Package Manager (APM)](https://github.com/microsoft/apm) | the skills folders and `apm.lock.yaml` |
 | Codex plugins (user scope only) | `~/.codex/plugins/cache` |
 
-Requires Node.js 22.18 or newer, on macOS, Linux or Windows. `agent-bin` itself makes no network calls and needs no sign-in; the one program it runs to search is your own `claude`.
+Requires Node.js 22.18 or newer, on macOS, Linux or Windows. `agent-bin` makes no network calls and needs no sign-in. A lookup only reads files; it starts no program.
 
 ## Start
 
@@ -38,10 +38,6 @@ report --week 12
 
 A linked command looks the package up each time it runs, from the folder you are in. Updating, reinstalling or moving the package needs no new link.
 
-`link` remembers how the command is installed (`skill-folder`, `claude-plugin`, `codex-plugin` or `apm`, as `which --json` reports it), and the linked command then looks only there, project first. So only a command installed as a Claude Code plugin runs `claude`. If nothing is found there, for example after you switch installers, it searches everything, as `which` does; link again to remember the new one.
-
-Because of this, a linked command does not see a copy installed another way while the remembered way still provides it: not a nearer one in your project, and not a conflicting one. `agent-bin which <command>` shows what a full search picks; link again to follow it.
-
 ## For skill and plugin authors: list your commands
 
 Put `agent-bin.json` at the skill or plugin root (beside `SKILL.md`, or at the plugin's top folder):
@@ -64,7 +60,7 @@ For example, a Python command starts with `#!/usr/bin/env python3`. `agent-bin` 
 
 ## Which copy runs
 
-`which` and `run` search every installer; a linked command first searches the one it remembers.
+`which`, `run` and linked commands search every installer.
 
 1. The current folder, then each folder above it. The nearest one that provides the command wins.
 2. Only if none does, your user install.
@@ -73,7 +69,9 @@ For example, a Python command starts with `#!/usr/bin/env python3`. `agent-bin` 
 
 Links to one folder, and identical copies that an installer wrote for different agents, count as one. Two **different** copies at the same level that provide the same command are an error that names both; `agent-bin` does not choose. Remove one of them.
 
-When `claude` is not on `PATH`, Claude Code plugins are not searched. `which` says so, as does any "not found" message. `run` and linked commands add nothing to a command's own output.
+Claude Code plugins are the ones its install record lists, plus plugin folders in `.claude/skills`; they do not need to be enabled, and `claude` does not need to be on `PATH`. `CLAUDE_CONFIG_DIR` and `CLAUDE_CODE_PLUGIN_CACHE_DIR` move the record as they do for Claude Code. Plugins synced from claude.ai, from a `CLAUDE_CODE_PLUGIN_SEED_DIR`, or loaded for one session with `--plugin-dir` are not searched. Claude Code documents the record's [location](https://code.claude.com/docs/en/plugins/loading) but not its format: if a later version writes one `agent-bin` does not know, `which` says Claude Code plugins were not searched.
+
+`run` and linked commands add nothing to a command's own output.
 
 ## Commands
 
@@ -102,13 +100,13 @@ agent-bin --help | --version
   "entry": "/home/me/project/.agents/skills/report/scripts/report.py",
   "folder": "/home/me/project/.agents/skills/report",
   "scope": "project",
-  "source": "skill-folder",
+  "source": "skills",
   "version": "1.2.0",
   "notes": []
 }
 ```
 
-`source` is `skill-folder`, `claude-plugin`, `codex-plugin` or `apm`. `version` comes from the folder's `package.json` and is absent without one. `notes` lists what was skipped or could not be read.
+`source` is the installer: `skills` (a skills folder, whichever installer wrote it), `claude`, `codex` or `apm`. `version` comes from the folder's `package.json` and is absent without one. `notes` lists what was skipped or could not be read.
 
 ## What `setup` changes
 
@@ -146,7 +144,13 @@ const { entry, scope } = which('report', { cwd: process.cwd() });
 console.log(scope, entry);
 ```
 
-`which(command, { cwd, user })` is synchronous and returns the record shown above. It throws `NotFoundError` (with `searched` and `notes`) or `ConflictError` (with `folders`). `entry` is JavaScript or a script with a `#!` line, as in the table above.
+`which(command, { cwd, user, installer })` is synchronous and returns the record shown above. It throws `NotFoundError` (with `searched` and `notes`) or `ConflictError` (with `folders`). `entry` is JavaScript or a script with a `#!` line, as in the table above.
+
+`installer` limits the search to one of `skills`, `claude`, `codex` or `apm`; the others are not read, so a copy installed another way is neither returned nor reported as a conflict. For a command your package only expects as a skill:
+
+```js
+which('report', { installer: 'skills' });
+```
 
 ## Trust
 

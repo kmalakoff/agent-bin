@@ -1,11 +1,9 @@
 // The built CLI and the launchers it writes, run as real processes over real folders. Needs python3 on PATH.
 
-import { existsSync, readFileSync, rmSync, unlinkSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import assert from 'assert';
-import { CLAUDE_MISSING } from '../../src/lib/claude.ts';
-import { type Account, environment, hiSkill, makeAccount, write, writeSkill } from '../lib/account.ts';
-import { withoutClaude } from '../lib/path.ts';
+import { type Account, claudeRecord, environment, hiSkill, makeAccount, write, writeSkill } from '../lib/account.ts';
 import { run } from '../lib/spawn.ts';
 
 const cli = join(process.cwd(), 'bin', 'cli.js');
@@ -39,19 +37,19 @@ describe('agent-bin CLI', () => {
   before(() => {
     account = makeAccount('cli');
     bin = join(account.home, '.local', 'bin');
-    env = environment(account.home, [], withoutClaude(account.root));
+    env = environment(account.home, [dirname(process.execPath)]);
     install(join(account.home, '.agents', 'skills'), '1.0.0');
   });
   after(() => account.remove());
 
-  it('which prints the entry, and --json the record; both say Claude Code plugins were skipped', async () => {
+  it('which prints the entry, and --json the record', async () => {
     const entry = join(account.home, '.agents', 'skills', 'alpha', 'scripts', 'node.mjs');
     const plain = await agentBin(['which', 'ab-node']);
     assert.deepStrictEqual([plain.status, plain.stdout], [0, `${entry}\n`], plain.stderr);
-    assert.ok(plain.stderr.includes(CLAUDE_MISSING));
+    assert.strictEqual(plain.stderr, '');
     const json = await agentBin(['which', 'ab-node', '--json', '--user']);
     const found = JSON.parse(json.stdout);
-    assert.deepStrictEqual([found.entry, found.scope, found.version, found.source], [entry, 'user', '1.0.0', 'skill-folder']);
+    assert.deepStrictEqual([found.entry, found.scope, found.version, found.source], [entry, 'user', '1.0.0', 'skills']);
   });
 
   it('which exits 1 for an unknown command, saying where it looked', async () => {
@@ -97,7 +95,7 @@ describe('agent-bin CLI', () => {
     for (const file of ['ab-node', 'ab-node.cmd', 'ab-node.ps1']) assert.ok(existsSync(join(bin, file)), file);
     assert.strictEqual((await agentBin(['link', 'ab-py'])).status, 0);
 
-    env = environment(account.home, [bin], withoutClaude(account.root));
+    env = environment(account.home, [bin, dirname(process.execPath)]);
     const again = await agentBin(['link', 'ab-node']);
     assert.ok(!again.stdout.includes('is not on PATH'), again.stdout);
 
@@ -148,80 +146,51 @@ describe('agent-bin CLI', () => {
   }
 });
 
-describe('a linked command and the source it was linked from', () => {
+describe('a linked command', () => {
   let account: Account;
   let env: NodeJS.ProcessEnv;
-  let calls = '';
-  let rows = '';
-  const skill = () => join(account.home, '.agents', 'skills', 'alpha');
-  const plugin = () => join(account.root, 'plugin');
-  const codex = () => join(account.home, '.codex', 'plugins', 'cache', 'market', 'alpha', '1.0.0');
-
+  const asSkill = () => hiSkill(join(account.home, '.agents', 'skills'), 'alpha', 'skills');
+  const asCodex = (skills: string) => hiSkill(skills, 'alpha', 'codex');
+  const userCodex = () => join(account.home, '.codex', 'plugins', 'cache', 'market', 'alpha', '1.0.0', 'skills');
+  const stub = () => join(process.platform === 'win32' ? join(account.home, 'AppData', 'Local') : join(account.home, '.local', 'share'), 'agent-bin', 'commands', 'hi.cjs');
   const link = async () => {
     const linked = await run(process.execPath, [cli, 'link', 'hi'], { cwd: account.project, env });
     assert.strictEqual(linked.status, 0, linked.stderr);
-    rmSync(calls, { force: true });
   };
-  /** What `hi` printed, run by name, and how often it ran `claude`. */
-  const hi = async () => {
-    rmSync(calls, { force: true });
-    const result = await run('hi', [], { cwd: account.project, env });
-    assert.strictEqual(result.status, 0, result.stderr);
-    return [result.stdout.trim(), existsSync(calls) ? readFileSync(calls, 'utf8').trim().split('\n').length : 0];
-  };
-  const asPlugin = () => {
-    hiSkill(join(plugin(), 'skills'), 'alpha', 'plugin');
-    write(rows, JSON.stringify([{ installPath: plugin() }]));
-  };
-  const stub = () => join(process.platform === 'win32' ? join(account.home, 'AppData', 'Local') : join(account.home, '.local', 'share'), 'agent-bin', 'commands', 'hi.cjs');
+  const hi = () => run('hi', [], { cwd: account.project, env });
 
   beforeEach(() => {
-    account = makeAccount('source');
-    // a `claude` that records each call and lists the plugins a test wrote; the real one is run by installers.live.ts
-    const bin = join(account.root, 'claude-bin');
-    calls = join(account.root, 'claude-calls');
-    rows = join(account.root, 'claude-rows.json');
-    write(rows, '[]');
-    const script = join(bin, 'claude.mjs');
-    write(script, `import { appendFileSync, readFileSync } from 'node:fs';\nappendFileSync(${JSON.stringify(calls)}, 'call\\n');\nprocess.stdout.write(readFileSync(${JSON.stringify(rows)}, 'utf8'));\n`);
-    write(join(bin, 'claude'), `#!/bin/sh\nexec "${process.execPath}" "${script}" "$@"\n`, true);
-    write(join(bin, 'claude.cmd'), `@"${process.execPath}" "${script}" %*\r\n`);
-    env = environment(account.home, [join(account.home, '.local', 'bin'), bin], withoutClaude(account.root));
+    account = makeAccount('linked');
+    env = environment(account.home, [join(account.home, '.local', 'bin'), dirname(process.execPath)]);
   });
   afterEach(() => account.remove());
 
-  it('runs a linked skill without running claude', async () => {
-    hiSkill(join(account.home, '.agents', 'skills'), 'alpha', 'skill');
+  it('takes a project copy from another installer over the one it was linked with', async () => {
+    asSkill();
     await link();
-    assert.deepStrictEqual(await hi(), ['skill', 0]);
+    const plugin = join(account.root, 'plugin');
+    hiSkill(join(plugin, 'skills'), 'alpha', 'claude');
+    claudeRecord(account.home, [{ scope: 'project', installPath: plugin, projectPath: account.project }]);
+    assert.strictEqual((await hi()).stdout, 'claude\n');
   });
 
-  it('runs claude for a linked Claude Code plugin', async () => {
-    asPlugin();
+  it('refuses to choose when another installer adds a different copy', async () => {
+    asSkill();
     await link();
-    assert.deepStrictEqual(await hi(), ['plugin', 1]);
+    asCodex(userCodex());
+    const result = await hi();
+    assert.strictEqual(result.status, 2, result.stdout);
+    assert.ok(result.stderr.includes('is provided by different copies'), result.stderr);
   });
 
-  it('searches everything when the recorded source no longer has the command', async () => {
-    hiSkill(join(account.home, '.agents', 'skills'), 'alpha', 'skill');
-    await link();
-    rmSync(skill(), { recursive: true });
-    asPlugin();
-    assert.deepStrictEqual(await hi(), ['plugin', 1]);
-  });
-
-  it('runs claude once when a recorded plugin has gone', async () => {
-    asPlugin();
-    await link();
-    write(rows, '[]');
-    hiSkill(join(codex(), 'skills'), 'alpha', 'codex');
-    assert.deepStrictEqual(await hi(), ['codex', 1]);
-  });
-
-  it('runs a launcher written by agent-bin 0.1.0, which records no source', async () => {
-    hiSkill(join(account.home, '.agents', 'skills'), 'alpha', 'skill');
-    await link();
-    write(stub(), `#!/usr/bin/env node\n// written by agent-bin link\nrequire('../dispatcher/dispatch.js')("hi", process.argv.slice(2));\n`);
-    assert.deepStrictEqual(await hi(), ['skill', 1]);
-  });
+  // the stub as agent-bin 0.2.0 wrote it, with the installer as a third argument
+  for (const recorded of ['skill-folder', 'claude-plugin', 'codex-plugin', 'apm']) {
+    it(`runs from a 0.2.0 launcher that records ${recorded}, ignoring it`, async () => {
+      asSkill();
+      await link();
+      write(stub(), `#!/usr/bin/env node\n// written by agent-bin link\nrequire('../dispatcher/dispatch.js')("hi", process.argv.slice(2), "${recorded}");\n`);
+      const result = await hi();
+      assert.deepStrictEqual([result.status, result.stdout], [0, 'skills\n'], result.stderr);
+    });
+  }
 });
