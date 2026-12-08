@@ -16,7 +16,7 @@
 <div class="tsd-signature tsd-anchor-link" id="which"><span class="tsd-kind-call-signature">which</span><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">command</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">,</span> <span class="tsd-kind-parameter">options</span><span class="tsd-signature-symbol">?:</span> <a href="../interfaces/WhichOptions.html" class="tsd-signature-type tsd-kind-interface">WhichOptions</a><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/Found.html" class="tsd-signature-type tsd-kind-interface">Found</a><a href="#which" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
 <div class="tsd-description">
 <div class="tsd-comment tsd-typography"><p>Finds the installed skill or plugin whose <code>agent-bin.json</code> (or <code>package.json</code> <code>bin</code>) provides <code>command</code>: the project first (the nearest folder from
-<code>cwd</code> upwards that has one), then the user install. Synchronous; runs <code>claude plugin list --json</code> when <code>claude</code> is on PATH.</p>
+<code>cwd</code> upwards that has one), then the user install. Synchronous; reads files only, and starts no program.</p>
 </div>
 <div class="tsd-parameters">
 <h4 class="tsd-parameters-title">Parameters</h4>
@@ -29,7 +29,7 @@
 <h4 class="tsd-anchor-link" id="throws">Throws<a href="#throws" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>NotFoundError when no copy provides it, ConflictError when different copies at one level do.</p>
 </div></div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/kmalakoff/agent-bin/blob/aafc961fae167e1b8038e7e3619dcf6cb563756e/src/which.ts#L64">which.ts:64</a></li></ul></aside></div></li></ul></section></div>
+<li>Defined in <a href="https://github.com/kmalakoff/agent-bin/blob/ea5493e820c484f561d2a93f82f0b56b444f210a/src/which.ts#L38">which.ts:38</a></li></ul></aside></div></li></ul></section></div>
 <div class="col-sidebar">
 <div class="page-menu">
 <div class="tsd-navigation settings">
