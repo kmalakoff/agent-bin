@@ -1,6 +1,6 @@
 {
   "name": "agent-bin",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Run a command shipped by an installed agent skill or plugin by name, in any language: found at run time, project first then user, for npx skills, Claude Code plugins, APM and Codex",
   "keywords": [
     "agent",
