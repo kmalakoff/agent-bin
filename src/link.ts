@@ -10,7 +10,9 @@ import { assertCommandName } from './lib/command.ts';
 import { pathKey } from './lib/fs.ts';
 import { dataDir, userBinDir } from './lib/paths.ts';
 
-const __dirname = dirname(typeof __filename !== 'undefined' ? __filename : fileURLToPath(import.meta.url));
+// `node -e`, `node -p` and stdin scripts define require and __filename as globals, so a typeof check alone
+// sends the ESM build down the CJS branch there; only the CJS build has module-scoped bindings that differ from the globals.
+const __dirname = dirname(typeof __filename !== 'undefined' && __filename !== global.__filename ? __filename : fileURLToPath(import.meta.url));
 // dist/<format>/link.js: the dispatcher copy is always the CommonJS build
 const BUILD = join(__dirname, '..', 'cjs');
 
