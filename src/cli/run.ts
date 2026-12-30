@@ -1,3 +1,5 @@
+import { NAME } from '../constants.ts';
+import { printNotes } from '../lib/report.ts';
 import { runEntry } from '../lib/run.ts';
 import { which } from '../which.ts';
 import { RUN_USAGE } from './usage.ts';
@@ -6,5 +8,7 @@ import { RUN_USAGE } from './usage.ts';
 export default async function runCommand(argv: string[]): Promise<number> {
   const [command, ...args] = argv;
   if (command === undefined || command.startsWith('-')) throw new Error(`usage: agent-bin ${RUN_USAGE}`);
-  return runEntry(which(command).entry, args);
+  const found = which(command);
+  printNotes(NAME, found.notes);
+  return runEntry(found.entry, args);
 }

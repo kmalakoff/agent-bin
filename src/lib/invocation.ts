@@ -2,7 +2,7 @@
 import { closeSync, openSync, readSync } from 'node:fs';
 import { extname, isAbsolute } from 'node:path';
 import { isWindows, NODE_EXTENSIONS } from '../constants.ts';
-import { findOnPath } from './findOnPath.ts';
+import { findOnPath } from './find-on-path.ts';
 
 export interface Invocation {
   file: string;

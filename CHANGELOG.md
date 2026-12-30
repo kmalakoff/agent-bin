@@ -2,6 +2,13 @@
 
 All notable changes to agent-bin are documented here.
 
+## [0.3.3] - 2026-12-29
+
+### Fixed
+
+- `agent-bin run` and linked commands now print, on stderr, what the lookup could not read (a lock, install record or manifest), as `agent-bin which` does; another copy could run without a warning.
+- A failed `agent-bin link` no longer leaves temporary files in agent-bin's folder.
+
 ## [0.3.2] - 2026-12-29
 
 ### Fixed

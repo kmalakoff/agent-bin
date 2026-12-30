@@ -1,6 +1,6 @@
 // The built CLI and the launchers it writes, run as real processes over real folders. Needs python3 on PATH.
 
-import { existsSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import assert from 'assert';
 import { type Account, claudeRecord, environment, hiSkill, makeAccount, write, writeSkill } from '../lib/account.ts';
@@ -181,6 +181,32 @@ describe('a linked command', () => {
     const result = await hi();
     assert.strictEqual(result.status, 2, result.stdout);
     assert.ok(result.stderr.includes('is provided by different copies'), result.stderr);
+  });
+
+  it('runs the command and says on stderr what it could not read, as does `run`', async () => {
+    asSkill();
+    await link();
+    const record = join(account.home, '.claude', 'plugins', 'installed_plugins.json');
+    write(record, JSON.stringify({ version: 3, plugins: {} }));
+    for (const [prefix, result] of [
+      ['hi', await hi()],
+      ['agent-bin', await run(process.execPath, [cli, 'run', 'hi'], { cwd: account.project, env })],
+    ] as const) {
+      assert.deepStrictEqual([result.status, result.stdout], [0, 'skills\n'], result.stderr);
+      assert.ok(result.stderr.startsWith(`${prefix}: `) && result.stderr.includes(record) && result.stderr.includes('version 3'), result.stderr);
+    }
+  });
+
+  it('a link that cannot replace a dispatcher file leaves no temporary file beside it', async () => {
+    const dispatcher = join(dirname(dirname(stub())), 'dispatcher');
+    // a folder where the file goes: the rename into place fails on every platform
+    mkdirSync(join(dispatcher, 'dispatch.js'), { recursive: true });
+    const result = await run(process.execPath, [cli, 'link', 'hi'], { cwd: account.project, env });
+    assert.strictEqual(result.status, 2, result.stdout);
+    assert.deepStrictEqual(
+      readdirSync(dispatcher).filter((name) => name.startsWith('dispatch.js')),
+      ['dispatch.js']
+    );
   });
 
   // the stub as agent-bin 0.2.0 wrote it, with the installer as a third argument

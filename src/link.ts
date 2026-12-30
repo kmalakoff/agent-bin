@@ -1,6 +1,6 @@
 // Launchers in the user bin folder. Each runs a stub in agent-bin's folder, never a package's folder.
 
-import { copyFileSync, lstatSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync } from 'node:fs';
+import { lstatSync, mkdirSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { delimiter, dirname, isAbsolute, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import cmdShim from 'cmd-shim';
@@ -44,11 +44,7 @@ function copyDispatcher(from: string, to: string): void {
     const source = join(from, entry.name);
     const target = join(to, entry.name);
     if (entry.isDirectory()) copyDispatcher(source, target);
-    else if (entry.name.endsWith('.js') || entry.name === 'package.json') {
-      const staged = `${target}.${process.pid}.tmp`;
-      copyFileSync(source, staged);
-      renameSync(staged, target);
-    }
+    else if (entry.name.endsWith('.js') || entry.name === 'package.json') writeFileAtomic.sync(target, readFileSync(source));
   }
 }
 
